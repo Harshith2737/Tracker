@@ -1,38 +1,73 @@
-# Roadmap
+# Product Roadmap
 
-## Critical
+The roadmap is ordered by dependency, security, and customer value. A milestone is complete only when implementation, tests, documentation, and security review are complete.
 
-- Production OIDC/OAuth2 authentication and session lifecycle
-- Complete authorization policy engine and tenant isolation tests
-- PostgreSQL migrations, backup/restore and production deployment
-- Full admin web application
-- OpenAPI 3.1 contract and generated client
-- Structured observability: logs, metrics, traces, health checks
+## Phase 0 — Foundation (in progress)
 
-## High
+- [x] TypeScript/Fastify API foundation
+- [x] PostgreSQL/Prisma domain model
+- [x] Tenant-scoped core entities
+- [x] Campus, academic, attendance, device, asset and audit primitives
+- [x] Validation, security headers and rate limiting baseline
+- [x] Development seed data
+- [x] Docker and CI baseline
+- [x] Pagination for high-volume directory endpoints
+- [x] Notification persistence and read-state API
+- [x] Audit creation for core administrative writes
+- [ ] First Prisma migration committed to repository
+- [ ] Runtime CI integration tests against PostgreSQL
 
-- Organization/campus CRUD
-- Academic structure and enrollment
-- Scheduling and class sessions
-- Attendance policy, corrections and approvals
-- Notification service with email/push adapters
-- Audit/compliance export
-- Device registry and secure ingestion
-- Asset lifecycle
+## Phase 1 — Critical production platform
 
-## Medium
+- [ ] OIDC/OAuth 2.1 authentication with PKCE
+- [ ] Persistent sessions, refresh-token rotation and revocation
+- [ ] MFA and enterprise SSO/SAML boundary
+- [ ] Formal permission matrix and authorization policy engine
+- [ ] Cross-tenant isolation test suite
+- [ ] PostgreSQL migrations and backup/restore procedures
+- [ ] OpenAPI 3.1 contract
+- [ ] Generated typed API client
+- [ ] Structured logs, metrics and distributed tracing
+- [ ] Production configuration and secrets management
+- [ ] Full admin web application
 
-- Realtime events
-- Reporting and dashboards
-- Import/export and enterprise integrations
-- Indoor maps and authorized geofencing
-- Mobile applications
+## Phase 2 — Core campus operations
 
-## Low / scale-out
+- [ ] Organization/campus/building/floor/room CRUD
+- [ ] Academic years, semesters, programs and enrollment workflows
+- [ ] Timetable and scheduling conflict detection
+- [ ] Attendance policies, corrections, approvals and analytics
+- [ ] Notification templates and email/push adapters
+- [ ] Device registry and authenticated telemetry ingestion
+- [ ] Asset assignment, movement and maintenance lifecycle
+- [ ] Compliance/audit export
 
-- Event streaming platform for high-volume telemetry
-- Analytics warehouse
-- Advanced forecasting/optimization
-- Marketplace/plugin ecosystem
+## Phase 3 — Intelligence and realtime
 
-Every milestone requires implementation, tests, security review and documentation before being considered complete.
+- [ ] Realtime event transport
+- [ ] Live operations dashboard
+- [ ] Reporting engine and scheduled reports
+- [ ] Import/export framework
+- [ ] Enterprise integrations and webhooks
+- [ ] Indoor maps
+- [ ] Authorized geofencing and consent controls
+
+## Phase 4 — Product expansion
+
+- [ ] Student/faculty/operations mobile applications
+- [ ] Advanced analytics and forecasting
+- [ ] Event streaming for high-volume telemetry
+- [ ] Analytics warehouse
+- [ ] Integration marketplace/plugin ecosystem
+
+## Release gates
+
+Every phase must pass:
+
+1. Typecheck and lint
+2. Unit and integration tests
+3. Authorization and tenant-isolation tests
+4. Security review
+5. Database migration verification
+6. Documentation synchronization
+7. Deployment verification
