@@ -1,0 +1,326 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus { ACTIVE SUSPENDED INVITED DELETED }
+enum Role { PLATFORM_ADMIN TENANT_ADMIN CAMPUS_ADMIN FACULTY MENTOR STUDENT OPERATIONS_VIEWER }
+enum PersonType { STUDENT FACULTY STAFF ADMIN }
+enum AttendanceStatus { PRESENT ABSENT LATE EXCUSED }
+enum DeviceStatus { ACTIVE INACTIVE DECOMMISSIONED }
+
+enum AuditAction { CREATE UPDATE DELETE LOGIN LOGOUT ACCESS_DENIED EXPORT }
+
+model Tenant {
+  id String @id @default(cuid())
+  name String
+  slug String @unique
+  status String @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users User[]
+  campuses Campus[]
+  departments Department[]
+  programs Program[]
+  students Student[]
+  employees Employee[]
+  courses Course[]
+  academicYears AcademicYear[]
+  devices Device[]
+  assets Asset[]
+  auditEvents AuditEvent[]
+}
+
+model User {
+  id String @id @default(cuid())
+  tenantId String
+  email String
+  displayName String
+  status UserStatus @default(ACTIVE)
+  role Role
+  personType PersonType?
+  externalSubject String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  student Student?
+  employee Employee?
+  auditEvents AuditEvent[]
+  @@unique([tenantId, email])
+  @@unique([tenantId, externalSubject])
+  @@index([tenantId, role])
+}
+
+model Campus {
+  id String @id @default(cuid())
+  tenantId String
+  name String
+  code String
+  address String?
+  latitude Decimal? @db.Decimal(10,7)
+  longitude Decimal? @db.Decimal(10,7)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  buildings Building[]
+  departments Department[]
+  @@unique([tenantId, code])
+}
+
+model Building {
+  id String @id @default(cuid())
+  campusId String
+  name String
+  code String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  campus Campus @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  floors Floor[]
+  @@unique([campusId, code])
+}
+
+model Floor {
+  id String @id @default(cuid())
+  buildingId String
+  name String
+  level Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  rooms Room[]
+  @@unique([buildingId, level])
+}
+
+model Room {
+  id String @id @default(cuid())
+  floorId String
+  name String
+  code String
+  capacity Int?
+  type String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  floor Floor @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  schedules Schedule[]
+  @@unique([floorId, code])
+}
+
+model Department {
+  id String @id @default(cuid())
+  tenantId String
+  campusId String?
+  name String
+  code String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campus Campus? @relation(fields: [campusId], references: [id], onDelete: SetNull)
+  programs Program[]
+  courses Course[]
+  employees Employee[]
+  @@unique([tenantId, code])
+}
+
+model Program {
+  id String @id @default(cuid())
+  tenantId String
+  departmentId String
+  name String
+  code String
+  degree String?
+  durationYears Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  students Student[]
+  sections Section[]
+  @@unique([tenantId, code])
+}
+
+model AcademicYear {
+  id String @id @default(cuid())
+  tenantId String
+  name String
+  startDate DateTime
+  endDate DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  semesters Semester[]
+  sections Section[]
+  @@unique([tenantId, name])
+}
+
+model Semester {
+  id String @id @default(cuid())
+  academicYearId String
+  name String
+  code String
+  startDate DateTime
+  endDate DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  sections Section[]
+  @@unique([academicYearId, code])
+}
+
+model Student {
+  id String @id @default(cuid())
+  tenantId String
+  userId String @unique
+  studentNumber String
+  programId String?
+  admissionYear Int?
+  status String @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  program Program? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  enrollments Enrollment[]
+  attendance AttendanceRecord[]
+  @@unique([tenantId, studentNumber])
+}
+
+model Employee {
+  id String @id @default(cuid())
+  tenantId String
+  userId String @unique
+  employeeNumber String
+  departmentId String?
+  designation String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  @@unique([tenantId, employeeNumber])
+}
+
+model Course {
+  id String @id @default(cuid())
+  tenantId String
+  departmentId String?
+  code String
+  name String
+  credits Decimal? @db.Decimal(4,2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  sections Section[]
+  @@unique([tenantId, code])
+}
+
+model Section {
+  id String @id @default(cuid())
+  tenantId String
+  courseId String
+  academicYearId String
+  semesterId String
+  programId String?
+  name String
+  capacity Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  program Program? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  enrollments Enrollment[]
+  schedules Schedule[]
+  @@unique([tenantId, courseId, academicYearId, semesterId, name])
+}
+
+model Enrollment {
+  id String @id @default(cuid())
+  studentId String
+  sectionId String
+  status String @default("active")
+  enrolledAt DateTime @default(now())
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  @@unique([studentId, sectionId])
+}
+
+model Schedule {
+  id String @id @default(cuid())
+  sectionId String
+  roomId String?
+  dayOfWeek Int
+  startTime String
+  endTime String
+  createdAt DateTime @default(now())
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  room Room? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  attendance AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id String @id @default(cuid())
+  studentId String
+  scheduleId String
+  date DateTime
+  status AttendanceStatus
+  source String
+  markedByUserId String?
+  notes String?
+  createdAt DateTime @default(now())
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  @@unique([studentId, scheduleId, date])
+  @@index([studentId, date])
+}
+
+model Device {
+  id String @id @default(cuid())
+  tenantId String
+  name String
+  type String
+  serialNumber String
+  status DeviceStatus @default(ACTIVE)
+  lastHeartbeat DateTime?
+  metadata Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  @@unique([tenantId, serialNumber])
+}
+
+model Asset {
+  id String @id @default(cuid())
+  tenantId String
+  tag String
+  name String
+  category String
+  status String @default("active")
+  assignedToUserId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  @@unique([tenantId, tag])
+}
+
+model AuditEvent {
+  id String @id @default(cuid())
+  tenantId String
+  actorUserId String?
+  action AuditAction
+  resourceType String
+  resourceId String?
+  ipAddress String?
+  userAgent String?
+  metadata Json?
+  createdAt DateTime @default(now())
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  @@index([tenantId, createdAt])
+  @@index([tenantId, resourceType, resourceId])
+}
