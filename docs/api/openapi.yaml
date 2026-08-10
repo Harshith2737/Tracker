@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: Smart Campus Platform API
+  version: 1.0.0
+  description: Tenant-scoped API for the Smart Campus / Unified Campus Intelligence Platform.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: System
+  - name: Identity
+  - name: Campus
+  - name: People
+  - name: Academics
+  - name: Attendance
+  - name: Operations
+  - name: Notifications
+paths:
+  /me:
+    get:
+      tags: [Identity]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Current authenticated principal }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /dashboard:
+    get:
+      tags: [System]
+      responses:
+        '200': { description: Tenant dashboard summary }
+  /campuses:
+    get:
+      tags: [Campus]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }]
+      responses: { '200': { description: Paginated campuses } }
+    post:
+      tags: [Campus]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CampusInput' } } } }
+      responses: { '201': { description: Campus created }, '400': { $ref: '#/components/responses/BadRequest' }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /departments:
+    get:
+      tags: [Academics]
+      responses: { '200': { description: Tenant departments } }
+    post:
+      tags: [Academics]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DepartmentInput' } } } }
+      responses: { '201': { description: Department created }, '400': { $ref: '#/components/responses/BadRequest' } }
+  /students:
+    get:
+      tags: [People]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }]
+      responses: { '200': { description: Paginated students } }
+    post:
+      tags: [People]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StudentInput' } } } }
+      responses: { '201': { description: Student created }, '400': { $ref: '#/components/responses/BadRequest' }, '409': { description: Conflict } }
+  /employees:
+    get:
+      tags: [People]
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }]
+      responses: { '200': { description: Paginated employees } }
+    post:
+      tags: [People]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeInput' } } } }
+      responses: { '201': { description: Employee created }, '400': { $ref: '#/components/responses/BadRequest' } }
+  /courses:
+    get:
+      tags: [Academics]
+      responses: { '200': { description: Courses } }
+  /sections:
+    get:
+      tags: [Academics]
+      responses: { '200': { description: Course sections } }
+  /schedules:
+    get:
+      tags: [Academics]
+      responses: { '200': { description: Schedules } }
+  /attendance:
+    get:
+      tags: [Attendance]
+      responses: { '200': { description: Attendance records } }
+    post:
+      tags: [Attendance]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AttendanceInput' } } } }
+      responses: { '201': { description: Attendance created }, '400': { $ref: '#/components/responses/BadRequest' }, '409': { description: Duplicate attendance } }
+  /devices:
+    get:
+      tags: [Operations]
+      responses: { '200': { description: Tenant devices } }
+  /assets:
+    get:
+      tags: [Operations]
+      responses: { '200': { description: Tenant assets } }
+  /notifications:
+    get:
+      tags: [Notifications]
+      responses: { '200': { description: User notifications } }
+    post:
+      tags: [Notifications]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationInput' } } } }
+      responses: { '201': { description: Notification queued }, '400': { $ref: '#/components/responses/BadRequest' } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+  responses:
+    Unauthorized:
+      description: Authentication required
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: Insufficient permissions
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    BadRequest:
+      description: Invalid request
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+    CampusInput:
+      type: object
+      required: [name, code]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        code: { type: string, minLength: 2, maxLength: 40 }
+        address: { type: string, maxLength: 500 }
+    DepartmentInput:
+      type: object
+      required: [name, code]
+      properties:
+        name: { type: string }
+        code: { type: string }
+        campusId: { type: string }
+    StudentInput:
+      type: object
+      required: [email, displayName, studentNumber]
+      properties:
+        email: { type: string, format: email }
+        displayName: { type: string }
+        studentNumber: { type: string }
+        programId: { type: string }
+        admissionYear: { type: integer }
+    EmployeeInput:
+      type: object
+      required: [email, displayName, employeeNumber]
+      properties:
+        email: { type: string, format: email }
+        displayName: { type: string }
+        employeeNumber: { type: string }
+        departmentId: { type: string }
+        designation: { type: string }
+        role: { type: string, enum: [PLATFORM_ADMIN, TENANT_ADMIN, CAMPUS_ADMIN, FACULTY, MENTOR, OPERATIONS_VIEWER] }
+    AttendanceInput:
+      type: object
+      required: [studentId, scheduleId, date, status]
+      properties:
+        studentId: { type: string }
+        scheduleId: { type: string }
+        date: { type: string, format: date-time }
+        status: { type: string, enum: [PRESENT, ABSENT, LATE, EXCUSED] }
+        source: { type: string, default: manual }
+        notes: { type: string }
+    NotificationInput:
+      type: object
+      required: [recipientUserId, title, body]
+      properties:
+        recipientUserId: { type: string }
+        title: { type: string }
+        body: { type: string }
+        channel: { type: string, default: in_app }
